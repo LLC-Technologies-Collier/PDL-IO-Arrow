@@ -44,8 +44,16 @@ print "  mean score = ", $pq->{score}->avg, "\n";
 |],
 
 [comment => q|
-That's PDL::IO::Arrow! See `perldoc PDL::IO::Arrow` for streaming
-Arrow IPC, schema inspection, and bad-value / null bitmap handling.
+BigQuery workflow tip: export any BigQuery table or query directly to
+Parquet and load it straight into PDL ndarrays:
+
+  bq extract --destination_format=PARQUET \
+    my_project:my_dataset.telemetry gs://my-bucket/telemetry-*.parquet
+  gcloud storage cp gs://my-bucket/telemetry-000000000000.parquet ./
+  perl -MPDL -MPDL::IO::Arrow=rparquet \
+    -e 'my $t = rparquet("telemetry-000000000000.parquet"); print $t->{latency_ms}->avg, "\n"'
+
+See examples/bigquery_parquet.pl and `perldoc PDL::IO::Arrow` for more!
 |],
 );
 
