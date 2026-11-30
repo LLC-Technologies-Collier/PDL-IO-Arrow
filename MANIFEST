@@ -11,3 +11,4 @@ examples/quickstart.pl
 lib/PDL/IO/Arrow.pm
 t/00-load.t
 t/01-arrow-parquet-roundtrip.t
+lib/PDL/Demos/Arrow.pm
