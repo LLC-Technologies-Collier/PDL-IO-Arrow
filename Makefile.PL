@@ -4,11 +4,31 @@ use warnings;
 use Config;
 use ExtUtils::MakeMaker;
 use ExtUtils::CppGuess;
-use Alien::Arrow;
 use PDL::Core::Dev;
 
-my $cflags  = Alien::Arrow->cflags // '';
-my $libs    = Alien::Arrow->libs   // '-lparquet -larrow';
+sub _probe_arrow {
+    my $use_sys = $ENV{PDL_USE_SYSTEM_LIBS};
+    my $has_pc  = (system('pkg-config', '--exists', 'arrow', 'parquet') == 0);
+    if ($has_pc) {
+        my $cf = `pkg-config --cflags arrow parquet`;
+        my $lb = `pkg-config --libs arrow parquet`;
+        chomp($cf, $lb);
+        return ($cf, $lb, 1) if $? == 0 && length($lb);
+    }
+    if ($use_sys || -f '/usr/include/arrow/api.h') {
+        for my $inc ('/usr/include', '/usr/local/include') {
+            return ('-I' . $inc, '-lparquet -larrow', 1) if -f $inc . '/arrow/api.h';
+        }
+        die 'PDL_USE_SYSTEM_LIBS set but system Apache Arrow/Parquet headers (arrow/api.h) not found; install libarrow-dev libparquet-dev' if $use_sys;
+    }
+    if (eval { require Alien::Arrow; 1 }) {
+        return (Alien::Arrow->cflags // '', Alien::Arrow->libs // '-lparquet -larrow', 0);
+    }
+    warn "NA: Apache Arrow/Parquet C++ library not found via pkg-config, system headers, or Alien::Arrow. Install libarrow-dev libparquet-dev (Debian/Ubuntu) or Alien::Arrow from CPAN.\n";
+    exit 0;
+}
+
+my ($cflags, $libs, $using_system) = _probe_arrow();
 my $pdl_inc = PDL::Core::Dev::PDL_INCLUDE();
 
 my $guess        = ExtUtils::CppGuess->new();
@@ -26,7 +46,7 @@ WriteMakefile(
     LICENSE            => 'perl_5',
     MIN_PERL_VERSION   => '5.010',
     CONFIGURE_REQUIRES => {
-        'Alien::Arrow'        => '0.011',
+        ($using_system ? () : ('Alien::Arrow' => '0.011')),
         'ExtUtils::MakeMaker' => '0',
         'ExtUtils::CppGuess'  => '0.26',
         'PDL'                 => '2.080',
