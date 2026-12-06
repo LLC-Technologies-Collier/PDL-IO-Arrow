@@ -46,11 +46,38 @@ jobs:
           test-enable-coverage: ${{ matrix.coverage }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+  debian-sid:
+    name: Debian sid ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test in Debian sid ${{ matrix.arch }}
+        run: |
+          docker run --rm \
+            -v "$PWD:/work" -w /work \
+            debian:sid \
+            bash -euo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends build-essential pkg-config perl pdl libcrypt-dev libarrow-dev libparquet-dev libextutils-cppguess-perl
+              PDL_USE_SYSTEM_LIBS=1 perl Makefile.PL
+              make
+              make test
+            '
+
   build-status:
     runs-on: ubuntu-latest
     continue-on-error: true
     if: ${{ always() }}
-    needs: ['ci']
+    needs: ['ci', 'debian-sid']
     steps:
       - uses: PDLPorters/devops/github-actions/irc-notifications@master
         with:
