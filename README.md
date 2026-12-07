@@ -13,7 +13,7 @@ Zero-copy Apache Arrow & Parquet I/O for PDL.
 #### Debian / Ubuntu (`apt`)
 ```bash
 sudo apt-get update
-sudo apt-get install -y perl cpanminus pdl pkg-config gcc g++ make libarrow-dev
+sudo apt-get install -y perl cpanminus pdl pkg-config gcc g++ make libarrow-dev libparquet-dev libcrypt-dev libextutils-cppguess-perl
 ```
 
 #### RHEL / Rocky Linux / Fedora (`dnf`)

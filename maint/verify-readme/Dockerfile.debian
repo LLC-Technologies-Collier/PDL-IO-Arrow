@@ -1,6 +1,6 @@
 FROM debian:sid
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y perl cpanminus pdl pkg-config gcc g++ make  libarrow-dev\
+RUN apt-get update && apt-get install -y perl cpanminus pdl pkg-config gcc g++ make  libarrow-dev libparquet-dev libcrypt-dev libextutils-cppguess-perl\
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/PDL-IO-Arrow
 COPY PDL/PDL-IO-Arrow/ .
