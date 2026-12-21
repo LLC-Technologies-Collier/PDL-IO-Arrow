@@ -230,13 +230,13 @@ subtest 'Cross-library tensor check with PDL::IO::Safetensors (if installed)' =>
         w => float([ 0.1, -0.2, 0.3, 0.4 ]),
         b => double([ 1.0, 2.0, 3.0, 4.0 ]),
     );
-    PDL::IO::Safetensors::wsafetensors(\%tensors, $st_in);
+    PDL::IO::Safetensors::wsafetensors($st_in, \%tensors);
     my $loaded = PDL::IO::Safetensors::rsafetensors($st_in);
 
     ok(wparquet($loaded, $pq_path), 'wparquet from Safetensors ndarrays');
     my $pq = rparquet($pq_path);
 
-    PDL::IO::Safetensors::wsafetensors($pq, $st_out);
+    PDL::IO::Safetensors::wsafetensors($st_out, $pq);
     my $back = PDL::IO::Safetensors::rsafetensors($st_out);
     ok(_approx_eq($back->{w}, $tensors{w}, 1e-6), 'Safetensors <-> Parquet float tensor exact');
     ok(_approx_eq($back->{b}, $tensors{b}, 1e-12), 'Safetensors <-> Parquet double tensor exact');
