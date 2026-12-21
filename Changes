@@ -1,5 +1,10 @@
 Revision history for PDL-IO-Arrow
 
+0.018  2026-12-21
+        - Remove PDL_USE_SYSTEM_LIBS override from Makefile.PL.
+        - Fix wsafetensors($file, \%tensors) argument order in t/03-pdl-io-interop.t.
+        - Add t/hdr-metadata.t to MANIFEST.
+
 0.017  2026-12-19
         - Add RecordBatchReader streaming, UTF-8/null support, and Arrow C Data Interface export.
         - Keep Parquet FileReader alive across exported ArrowArrayStream lifetimes.
