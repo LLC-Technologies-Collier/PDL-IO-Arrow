@@ -26,6 +26,17 @@ sub _probe_arrow {
 }
 
 my ($cflags, $libs, $using_system) = _probe_arrow();
+if ($^O eq 'MSWin32') {
+    my @libdirs = ($libs =~ /-L(\S+)/g);
+    for my $name (qw(parquet arrow)) {
+        for my $d (@libdirs) {
+            if (-f "$d/lib${name}.dll.a") {
+                $libs =~ s/-l\Q$name\E(?=\s|$)/-l${name}.dll/g;
+                last;
+            }
+        }
+    }
+}
 my $pdl_inc = PDL::Core::Dev::PDL_INCLUDE();
 
 my $guess        = ExtUtils::CppGuess->new();
@@ -51,7 +62,7 @@ WriteMakefile(
     TEST_REQUIRES => { 'Test::More' => '0.88' },
     PREREQ_PM     => { 'PDL' => '2.093' },
     INC           => '-I. ' . $pdl_inc . ' ' . $cflags,
-    LIBS          => [ $libs . ' -lparquet ' . $cpp_libs ],
+    LIBS          => [ $libs . ($libs =~ /-lparquet/ ? '' : ' -lparquet') . ' ' . $cpp_libs ],
     XS            => { 'Arrow.xs' => 'Arrow.c' },
     OBJECT        => 'Arrow$(OBJ_EXT) arrow_bridge$(OBJ_EXT)',
     LDDLFLAGS     => $Config{lddlflags} . $extra_ldflags,

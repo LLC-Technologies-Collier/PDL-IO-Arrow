@@ -28,6 +28,7 @@ typedef struct {
 typedef struct PdlArrowStream PdlArrowStream;
 
 void pdl_arrow_table_free(PdlArrowTable* table);
+void pdl_arrow_string_free(char* s);
 
 /* format: 0 = Arrow IPC file, 1 = Parquet */
 PdlArrowTable* pdl_arrow_read_file(const char* path, int format);

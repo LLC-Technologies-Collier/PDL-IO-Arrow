@@ -34,6 +34,10 @@ static char* dup_bytes(const char* p, size_t n) {
     return out;
 }
 
+void pdl_arrow_string_free(char* s) {
+    std::free(s);
+}
+
 void pdl_arrow_table_free(PdlArrowTable* table) {
     if (!table) return;
     for (size_t i = 0; i < table->num_columns; ++i) {

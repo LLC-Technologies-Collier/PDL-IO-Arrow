@@ -221,7 +221,7 @@ CODE:
     Safefree(cols);
     if (err) {
         SV* err_sv = sv_2mortal(newSVpv(err, 0));
-        free(err);
+        pdl_arrow_string_free(err);
         croak("%s", SvPV_nolen(err_sv));
     }
 
@@ -235,7 +235,7 @@ CODE:
     if (proj) Safefree(proj);
     if (!st) {
         SV* err_sv = sv_2mortal(newSVpv(err ? err : "Failed to open Arrow stream", 0));
-        if (err) free(err);
+        if (err) pdl_arrow_string_free(err);
         croak("%s", SvPV_nolen(err_sv));
     }
     RETVAL = PTR2IV(st);
@@ -249,7 +249,7 @@ CODE:
     PdlArrowTable* tbl = pdl_arrow_stream_next(INT2PTR(PdlArrowStream*, ptr), &err);
     if (err) {
         SV* err_sv = sv_2mortal(newSVpv(err, 0));
-        free(err);
+        pdl_arrow_string_free(err);
         if (tbl) pdl_arrow_table_free(tbl);
         croak("%s", SvPV_nolen(err_sv));
     }
@@ -274,7 +274,7 @@ CODE:
     void* cs = pdl_arrow_stream_export_c_stream(INT2PTR(PdlArrowStream*, ptr), &err);
     if (!cs) {
         SV* err_sv = sv_2mortal(newSVpv(err ? err : "Failed to export ArrowArrayStream", 0));
-        if (err) free(err);
+        if (err) pdl_arrow_string_free(err);
         croak("%s", SvPV_nolen(err_sv));
     }
     RETVAL = PTR2IV(cs);
