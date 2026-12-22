@@ -11,8 +11,8 @@ examples/bigquery_parquet.pl
 examples/quickstart.pl
 lib/PDL/Demos/Arrow.pm
 lib/PDL/IO/Arrow.pm
-t/00-load.t
 t/01-arrow-parquet-roundtrip.t
 t/02-streaming-strings-nulls.t
 t/03-pdl-io-interop.t
 t/hdr-metadata.t
+xt/interop-optional.t
