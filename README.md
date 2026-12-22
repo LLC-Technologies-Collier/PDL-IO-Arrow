@@ -29,9 +29,22 @@ Install Xcode Command Line Tools (`xcode-select --install`), then:
 brew install perl cpanm apache-arrow pkg-config
 ```
 
-#### Windows (`choco`)
+#### Windows (Strawberry Perl + MSYS2 UCRT64)
+1. Install Strawberry Perl (5.40+ PDL Edition) and MSYS2 (`UCRT64`):
+```bash
+pacman -S --noconfirm mingw-w64-ucrt-x86_64-arrow mingw-w64-ucrt-x86_64-pkgconf
+```
+2. Ensure MSYS2 `pkgconf` is used ahead of Strawberry's bundled `pkg-config`
+   (`ALIEN_BUILD_PKG_CONFIG=PkgConfig::CommandLine`, `PKG_CONFIG_ALLOW_SYSTEM_CFLAGS=1`,
+   `PKG_CONFIG_ALLOW_SYSTEM_LIBS=1`, `PKG_CONFIG_PATH=C:/msys64/ucrt64/lib/pkgconfig`),
+   and match MSYS2's backwards-compatible GCC runtime DLLs (`libstdc++-6.dll`,
+   `libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) with Strawberry Perl's `perl/bin`.
+3. Build and test (`Makefile.PL` automatically binds `libarrow.dll.a` / `libparquet.dll.a` on `MSWin32`):
 ```cmd
-choco install strawberryperl
+perl Makefile.PL
+gmake
+gmake test
+gmake install
 ```
 
 ## Installation
