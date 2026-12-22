@@ -83,3 +83,25 @@ jobs:
         with:
           target-build-status: true
           needs: ${{ toJSON(needs) }}
+
+  windows-ci:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-arrow mingw-w64-ucrt-x86_64-pkgconf
+      - uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: '5.40'
+          distribution: strawberry
+      - name: Build and test on Windows
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH
+          cpanm --installdeps .
+          perl Makefile.PL
+          gmake
+          gmake test

@@ -3,6 +3,11 @@ use warnings;
 use File::Spec;
 use File::Temp qw(tempdir);
 use Test::More;
+BEGIN {
+    for my $mod (qw(PDL::IO::Arrow PDL::IO::DuckDB PDL::IO::Safetensors)) {
+        eval "require $mod; 1" or plan skip_all => "$mod not available";
+    }
+}
 use PDL::LiteF;
 use PDL::IO::Arrow qw(rparquet wparquet open_parquet_stream);
 use PDL::IO::DuckDB qw(duckdb_connect);
