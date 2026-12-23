@@ -1,9 +1,17 @@
 Revision history for PDL-IO-Arrow
 
-0.018  2026-12-21
-        - Remove PDL_USE_SYSTEM_LIBS override from Makefile.PL.
-        - Fix wsafetensors($file, \%tensors) argument order in t/03-pdl-io-interop.t.
-        - Add t/hdr-metadata.t to MANIFEST.
+{{$NEXT}}
+    - ci(windows): install Alien::Arrow configure dep before cpanm --installdeps
+    - ci(windows): run windows-ci in cjacgoog/pdl-ml-ci-windows:5.42-pdl
+    - ci(win32): use cached Strawberry Perl 5.42.3.2 PDL edition
+    - ci(win32): add windows-latest Strawberry Perl job
+    - ci: fix workflow configure deps, optional xt guard, and fork irc-notify
+    - docs/build(win32): add MSWin32 build support, README instructions, and CI workflow
+    - Fix MSWin32 CRT heap free mismatch and shared .dll.a linking
+    - chore: apply PDLPorters review hygiene (tests, xt interop, ndarray wording, CI)
+    - chore: add missing files to MANIFEST
+    - fix: pass ($file, \%tensors) to wsafetensors
+    - build: remove PDL_USE_SYSTEM_LIBS override from Makefile.PL
 
 0.017  2026-12-19
         - Add RecordBatchReader streaming, UTF-8/null support, and Arrow C Data Interface export.
