@@ -124,7 +124,7 @@ jobs:
       - name: Install native dependency
         uses: PDLPorters/devops/github-actions/install-dep-arrow@master
       - name: Install Perl configure/build deps
-        run: cpanm --quiet PDL ExtUtils::CppGuess Alien::Arrow
+        run: sudo cpanm --quiet PDL ExtUtils::CppGuess Alien::Arrow
       - name: Build XS with ASan/UBSan and run tests
         env:
           ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
