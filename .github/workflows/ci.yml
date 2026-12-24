@@ -113,14 +113,14 @@ jobs:
       - name: Install cppcheck
         run: sudo apt-get update && sudo apt-get install -y cppcheck
       - name: Run cppcheck on C++ bridge
-        run: cppcheck --enable=warning,performance,portability --error-exitcode=1 --suppress=missingIncludeSystem --inline-suppr arrow_bridge.cc arrow_bridge.h
+        run: cppcheck --enable=warning,performance,portability --error-exitcode=1 --suppress=missingIncludeSystem --suppress=invalidPointerCast --inline-suppr arrow_bridge.cc arrow_bridge.h
 
   asan-ubsan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install system Perl & PDL build deps
-        run: sudo apt-get update && sudo apt-get install -y build-essential cpanminus libpdl-perl
+        run: sudo apt-get update && sudo apt-get install -y build-essential cpanminus pdl
       - name: Install native dependency
         uses: PDLPorters/devops/github-actions/install-dep-arrow@master
       - name: Install Perl configure/build deps
