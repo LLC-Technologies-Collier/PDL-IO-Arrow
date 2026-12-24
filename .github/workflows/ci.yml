@@ -94,3 +94,42 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:C:\src" -w C:\src `
             cjacgoog/pdl-ml-ci-windows:5.42-pdl `
             powershell -NoProfile -Command "cpanm Alien::Arrow; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; cpanm --installdeps .; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; perl Makefile.PL; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake; if (`$LASTEXITCODE -ne 0) { exit `$LASTEXITCODE }; gmake test; exit `$LASTEXITCODE"
+
+  perl-critic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Test::Perl::Critic
+        run: sudo apt-get update && sudo apt-get install -y libtest-perl-critic-perl
+      - name: Run Perl::Critic
+        env:
+          AUTHOR_TESTING: 1
+        run: prove -Ilib -v xt/01-critic.t
+
+  cppcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+      - name: Run cppcheck on C++ bridge
+        run: cppcheck --enable=warning,performance,portability --error-exitcode=1 --suppress=missingIncludeSystem --inline-suppr arrow_bridge.cc arrow_bridge.h
+
+  asan-ubsan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system Perl & PDL build deps
+        run: sudo apt-get update && sudo apt-get install -y build-essential cpanminus libpdl-perl
+      - name: Install native dependency
+        uses: PDLPorters/devops/github-actions/install-dep-arrow@master
+      - name: Install Perl configure/build deps
+        run: cpanm --quiet PDL ExtUtils::CppGuess Alien::Arrow
+      - name: Build XS with ASan/UBSan and run tests
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          perl Makefile.PL OPTIMIZE="-fsanitize=address,undefined -fno-omit-frame-pointer -g" LDDLFLAGS="-shared -fsanitize=address,undefined"
+          make -j$(nproc)
+          LD_PRELOAD="$(gcc -print-file-name=libasan.so)" prove -b -v t/

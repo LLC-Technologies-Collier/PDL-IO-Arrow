@@ -190,10 +190,10 @@ use warnings;
 
 sub next_batch {
     my ($self) = @_;
-    return undef unless $self->{_ptr};
+    return unless $self->{_ptr};
     my %masks;
     my $batch = PDL::IO::Arrow::_xs_stream_next($self->{_ptr}, \%PDL_ENUM, \%masks);
-    return undef unless defined $batch;
+    return unless defined $batch;
     return PDL::IO::Arrow::_apply_masks_and_hdr($batch, \%masks, $self->{format}, $self->{source});
 }
 

@@ -16,3 +16,5 @@ t/02-streaming-strings-nulls.t
 t/03-pdl-io-interop.t
 t/hdr-metadata.t
 xt/interop-optional.t
+.perlcriticrc
+xt/01-critic.t
