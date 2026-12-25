@@ -18,3 +18,4 @@ t/hdr-metadata.t
 xt/interop-optional.t
 .perlcriticrc
 xt/01-critic.t
+t/07-ipc-stream-buffer.t
