@@ -25,7 +25,7 @@ my $table = {
 };
 
 my $arrow_file = "$dir/scores.arrow";
-warrow($arrow_file, $table);
+warrow($table, $arrow_file);
 my $loaded = rarrow($arrow_file);
 print "Arrow IPC round-trip:\n";
 print "  id    = $loaded->{id}\n";
@@ -35,7 +35,7 @@ print "  score = $loaded->{score}\n";
 [act => q|
 # Parquet works the same way for compressed columnar storage:
 my $pq_file = "$dir/scores.parquet";
-wparquet($pq_file, $table);
+wparquet($table, $pq_file);
 my $pq = rparquet($pq_file);
 print "Parquet round-trip:\n";
 print "  id    = $pq->{id}\n";

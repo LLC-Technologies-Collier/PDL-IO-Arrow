@@ -1,5 +1,8 @@
 Revision history for PDL-IO-Arrow
 
+{{$NEXT}}
+    - Fix swapped ($file, $table) arguments in PDL::Demos::Arrow to match warrow($table, $file) and wparquet($table, $file).
+
 0.018  2026-12-25
     - feat: add in-memory Arrow IPC stream reader/writer (rarrow_ipc_stream, warrow_ipc_stream)
     - ci(windows): install Alien::Arrow configure dep before cpanm --installdeps
