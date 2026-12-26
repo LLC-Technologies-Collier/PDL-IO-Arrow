@@ -81,7 +81,8 @@ WriteMakefile(
 
 package MY;
 sub postamble {
-    return <<"MAKE_FRAG";
+    my $pdldoc = PDL::Core::Dev->can('pdldoc_add') ? PDL::Core::Dev::pdldoc_add() : '';
+    return $pdldoc . <<"MAKE_FRAG";
 arrow_bridge\$(OBJ_EXT): arrow_bridge.cc arrow_bridge.h
 \t\$(CXX) \$(CXXFLAGS) -O2 -fPIC $cflags -I. -c arrow_bridge.cc -o arrow_bridge\$(OBJ_EXT)
 MAKE_FRAG

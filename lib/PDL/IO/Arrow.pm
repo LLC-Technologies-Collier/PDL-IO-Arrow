@@ -282,7 +282,7 @@ PDL::IO::Arrow - Read and write PDL ndarrays via Apache Arrow and Parquet
 
 =head1 VERSION
 
-Version 0.016
+Version 0.018
 
 =head1 SYNOPSIS
 
@@ -317,21 +317,31 @@ Read an Apache Arrow IPC file into a hashref of named PDL ndarrays.
 =for usage
 
   $cols = rarrow($filename);
+  $cols = rarrow($filename, columns => ['id', 'score']);
 
 =for example
 
   my $cols = rarrow('events.arrow');
   my $scores = $cols->{score};
 
-Reads all numeric (including complex) columns from the Apache Arrow IPC file
-at C<$filename> and returns a hashref mapping column names to 1-D L<PDL>
-ndarrays.
+Returns a hashref of columns by name. Numeric, boolean, and complex columns
+are 1-D ndarrays, with nulls as bad values. String columns are arrayrefs, with
+nulls as C<undef>. C<columns> limits the read to the named columns; the default
+is all of them.
+
+Each ndarray's header has the keys C<name>, C<format> (C<arrow>), and C<meta>,
+which holds the file name as C<source>.
+
+This reads the IPC file format. For the stream format, see
+L</rarrow_ipc_stream>. Dies if the file cannot be read, if a named column does
+not exist, if a complex column holds nulls, or if a column has another type,
+such as a timestamp or a decimal.
 
 =head2 warrow
 
 =for ref
 
-Write a hashref of named PDL ndarrays to an Apache Arrow IPC file.
+Write a hashref of named ndarrays or string arrayrefs to an Arrow IPC file.
 
 =for usage
 
@@ -341,8 +351,14 @@ Write a hashref of named PDL ndarrays to an Apache Arrow IPC file.
 
   warrow({ id => long([1, 2, 3]), val => double([0.5, 1.5, 2.5]) }, 'out.arrow');
 
-Writes the named L<PDL> ndarrays in C<\%columns> to an Apache Arrow IPC file
-at C<$filename>.
+Writes the columns in name order and returns 1. An arrayref becomes a UTF-8
+string column, with C<undef> as null. An ndarray is flattened to one dimension,
+and its bad values become nulls. Bad values in complex ndarrays are not marked
+as null.
+
+All columns must have the same number of elements; this function does not check
+that. Dies if there are no columns, if an ndarray has the type C<indx>, or if
+the file cannot be written.
 
 =head2 rparquet
 
@@ -353,21 +369,21 @@ Read an Apache Parquet file into a hashref of named PDL ndarrays.
 =for usage
 
   $cols = rparquet($filename);
+  $cols = rparquet($filename, columns => ['id', 'score']);
 
 =for example
 
   my $cols = rparquet('events.parquet');
   my $scores = $cols->{score};
 
-Reads all numeric (including complex) columns from the Apache Parquet file at
-C<$filename> via C<libparquet> and returns a hashref mapping column names to
-1-D L<PDL> ndarrays.
+The option, the return value, and the errors are the same as for L</rarrow>,
+except that C<format> in the headers is C<parquet>.
 
 =head2 wparquet
 
 =for ref
 
-Write a hashref of named PDL ndarrays (or UTF-8 arrayrefs) to an Apache Parquet file.
+Write a hashref of named ndarrays or string arrayrefs to a Parquet file.
 
 =for usage
 
@@ -377,26 +393,75 @@ Write a hashref of named PDL ndarrays (or UTF-8 arrayrefs) to an Apache Parquet 
 
   wparquet({ id => long([1, 2, 3]), label => ['a', undef, 'c'] }, 'out.parquet');
 
-Writes the named L<PDL> ndarrays (preserving C<badflag> values as Arrow nulls)
-and UTF-8 string arrayrefs in C<\%columns> to an Apache Parquet file at
-C<$filename> via C<libparquet>.
+Columns are handled as in L</warrow>. Row groups have at most 65536 rows.
+Returns 1.
 
-=head2 open_parquet_stream / open_arrow_stream
+=head2 rarrow_ipc_stream
 
 =for ref
 
-Open a streaming RecordBatch reader over a Parquet or Arrow IPC file with
-optional column projection and batch sizing.
+Read Arrow IPC stream bytes from memory into a hashref of named ndarrays.
 
 =for usage
 
-  my $st = open_parquet_stream($filename, columns => ['id', 'text'], batch_size => 8192);
-  while (my $batch = $st->next_batch) { ... }
+  $cols = rarrow_ipc_stream($bytes);
+
+C<$bytes> holds a complete stream, with its schema, as made by
+L</warrow_ipc_stream>. All record batches are joined. Returns the same kind of
+hashref as L</rarrow>. In the headers, C<format> is C<arrow_ipc_stream> and
+C<source> is C<< <memory> >>. Dies if C<$bytes> is undefined or is not a valid
+stream.
+
+=head2 warrow_ipc_stream
+
+=for ref
+
+Turn a hashref of named ndarrays or string arrayrefs into Arrow IPC stream
+bytes.
+
+=for usage
+
+  $bytes = warrow_ipc_stream(\%columns);
+
+Returns a byte string. Columns are handled as in L</warrow>, but complex
+ndarrays are not supported. Dies if C<%columns> is empty, or if a column is an
+C<indx> or complex ndarray or is neither an ndarray nor an arrayref.
+
+=head2 open_arrow_stream
+
+=for ref
+
+Open an Arrow IPC file for reading in batches.
+
+=for usage
+
+  my $st = open_arrow_stream($filename);
+  my $st = open_arrow_stream($filename,
+      columns => ['id', 'text'], batch_size => 8192);
+
+Returns a C<PDL::IO::Arrow::Stream> object; see L</METHODS>. C<columns> limits
+the read to the named columns. C<batch_size> is the largest number of rows in a
+batch, 65536 by default. Batches do not cross the record batches of the file,
+so a batch can be smaller. Dies if the file cannot be opened or a named column
+does not exist.
+
+=head2 open_parquet_stream
+
+=for ref
+
+Open a Parquet file for reading in batches.
+
+=for usage
+
+  my $st = open_parquet_stream($filename,
+      columns => ['id', 'text'], batch_size => 8192);
+  while (my $batch = $st->next_batch) {
+      print $batch->{id}->nelem, "\n";
+  }
   $st->close;
 
-Returns a C<PDL::IO::Arrow::Stream> object supporting C<next_batch()>,
-C<export_c_stream()> (Arrow C Data Interface C<ArrowArrayStream*>),
-C<free_c_stream($ptr)>, and C<close()>.
+Takes the same options as L</open_arrow_stream> and returns the same kind of
+object.
 
 =head2 arrow2pdl_type
 
@@ -410,7 +475,8 @@ Map an Apache Arrow type name to the corresponding PDL type name.
 
 Maps an Apache Arrow primitive or complex type name (e.g. C<float64>,
 C<float32>, C<int32>, C<int64>, C<uint8>, C<bool>, C<complex64>,
-C<complex128>) to the corresponding L<PDL::Type> name.
+C<complex128>) to the corresponding L<PDL::Type> name. Case does not matter.
+Returns a string, or C<undef> for a type that is not in L</TYPE MAPPING>.
 
 =head2 pdl2arrow_type
 
@@ -423,7 +489,68 @@ Map a PDL type name or L<PDL::Type> object to an Apache Arrow type name.
   $arrow_type = pdl2arrow_type($pdl_type);
 
 Maps a L<PDL::Type> object or type name to the corresponding Apache Arrow
-type name.
+type name. Returns C<undef> for other types, such as C<indx>. The names for
+C<cfloat> and C<cdouble> are C<complex64> and C<complex128>, although files
+store them as lists of two numbers.
+
+=head1 METHODS
+
+These are methods of the C<PDL::IO::Arrow::Stream> objects returned by
+L</open_arrow_stream> and L</open_parquet_stream>.
+
+=head2 next_batch
+
+=for ref
+
+Read the next batch of rows from a stream.
+
+=for usage
+
+  while (my $batch = $st->next_batch) { ... }
+
+Returns a hashref of columns like that of L</rarrow>, or nothing at the end of
+the file or after L</close>. Dies on a read error or an unsupported column
+type.
+
+=head2 export_c_stream
+
+=for ref
+
+Export a stream through the Arrow C stream interface.
+
+=for usage
+
+  my $ptr = $st->export_c_stream;
+
+Returns the address of a new C<ArrowArrayStream> struct as an integer, to pass
+to another library. The exported stream stays valid after L</close>. It shares
+its position with the object: a batch read through one is not seen by the
+other. Release it with L</free_c_stream>. Dies if the stream is closed.
+
+=head2 free_c_stream
+
+=for ref
+
+Release a stream made by C<export_c_stream> and free its struct.
+
+=for usage
+
+  PDL::IO::Arrow::Stream->free_c_stream($ptr);
+
+Call it once for each pointer. A false C<$ptr> is ignored. Returns 1.
+
+=head2 close
+
+=for ref
+
+Close a stream.
+
+=for usage
+
+  $st->close;
+
+Returns 1. Closing twice is harmless. A stream also closes when the object is
+destroyed.
 
 =head1 TYPE MAPPING
 
@@ -526,7 +653,8 @@ script.
 Supports real numeric PDL types (C<byte>, C<sbyte>, C<short>, C<ushort>,
 C<long>, C<ulong>, C<longlong>, C<ulonglong>, C<float>, C<double>) as well as
 native complex types (C<cfloat> / C<complex64> and C<cdouble> / C<complex128>)
-via Arrow fixed-size list / struct complex representations.
+stored as Arrow fixed-size lists of two numbers. Variable-size lists in which
+every element has two numbers are read as complex too.
 
 =head1 AUTHOR
 
